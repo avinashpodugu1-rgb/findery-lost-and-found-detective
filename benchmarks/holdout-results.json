@@ -1,0 +1,256 @@
+{
+  "offline": {
+    "pairs": 105,
+    "queries": 15,
+    "correct_first": 10,
+    "overall": {
+      "tp": 11,
+      "tn": 85,
+      "fp": 5,
+      "fn": 4,
+      "precision": 0.6875,
+      "recall": 0.7333,
+      "f1": 0.7097,
+      "false_positive_rate": 0.0556
+    },
+    "hard_cohort": {
+      "tp": 11,
+      "tn": 40,
+      "fp": 5,
+      "fn": 4,
+      "precision": 0.6875,
+      "recall": 0.7333,
+      "f1": 0.7097,
+      "false_positive_rate": 0.1111
+    },
+    "scoring_ms": 1.76,
+    "errors": [
+      {
+        "case": 1,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 1,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 4,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 6,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 6,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 7,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 8,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 12,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 13,
+        "cohort": "true",
+        "error": "fn"
+      }
+    ]
+  },
+  "pretrained": {
+    "pairs": 105,
+    "queries": 15,
+    "correct_first": 10,
+    "overall": {
+      "tp": 12,
+      "tn": 83,
+      "fp": 7,
+      "fn": 3,
+      "precision": 0.6316,
+      "recall": 0.8,
+      "f1": 0.7059,
+      "false_positive_rate": 0.0778
+    },
+    "hard_cohort": {
+      "tp": 12,
+      "tn": 38,
+      "fp": 7,
+      "fn": 3,
+      "precision": 0.6316,
+      "recall": 0.8,
+      "f1": 0.7059,
+      "false_positive_rate": 0.1556
+    },
+    "scoring_ms": 5.07,
+    "errors": [
+      {
+        "case": 1,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 1,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 4,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 6,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 6,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 7,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 9,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 10,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 12,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 13,
+        "cohort": "true",
+        "error": "fn"
+      }
+    ]
+  },
+  "initial": {
+    "pairs": 105,
+    "queries": 15,
+    "correct_first": 2,
+    "overall": {
+      "tp": 2,
+      "tn": 88,
+      "fp": 2,
+      "fn": 13,
+      "precision": 0.5,
+      "recall": 0.1333,
+      "f1": 0.2105,
+      "false_positive_rate": 0.0222
+    },
+    "hard_cohort": {
+      "tp": 2,
+      "tn": 43,
+      "fp": 2,
+      "fn": 13,
+      "precision": 0.5,
+      "recall": 0.1333,
+      "f1": 0.2105,
+      "false_positive_rate": 0.0444
+    },
+    "scoring_ms": 1.27,
+    "errors": [
+      {
+        "case": 1,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 2,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 3,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 4,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 5,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 6,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 7,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 8,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 9,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 10,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 10,
+        "cohort": "lookalike",
+        "error": "fp"
+      },
+      {
+        "case": 12,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 13,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 14,
+        "cohort": "true",
+        "error": "fn"
+      },
+      {
+        "case": 15,
+        "cohort": "true",
+        "error": "fn"
+      }
+    ]
+  }
+}

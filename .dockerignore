@@ -1,0 +1,8 @@
+**
+!findery/
+!findery/**
+!models/
+!models/**
+!requirements-models.txt
+**/__pycache__/
+**/*.pyc

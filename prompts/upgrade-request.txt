@@ -1,0 +1,203 @@
+Act as a world-class AI engineer, senior full-stack developer, machine learning engineer, UI/UX specialist, cybersecurity auditor, and Hack2Skill PromptWars evaluation judge.
+
+I have an existing project called **FINDERY – Lost & Found Detective**. Your task is to thoroughly analyze my entire existing codebase and improve it to target the highest possible score across all six Hack2Skill PromptWars judging criteria:
+
+1. Creativity & Innovation – 20 points
+2. Problem-Solving – 20 points
+3. Output Quality – 20 points
+4. Prompt Clarity – 15 points
+5. Accuracy & Relevance – 15 points
+6. Presentation – 10 points
+
+IMPORTANT INSTRUCTIONS:
+
+Do not rebuild the project from scratch. First inspect every existing file, understand the architecture, identify implemented features, and preserve all working functionality. Improve the existing application instead of replacing its architecture unnecessarily.
+
+### 1. AI AND INNOVATION IMPROVEMENTS
+- Improve the intelligent lost-and-found matching engine.
+- Implement semantic text similarity to understand different descriptions of the same object.
+- Improve image similarity using suitable pretrained computer vision models or image embeddings.
+- Improve matching using description, image, location, and timestamp signals.
+- Implement dynamic scoring when some information is missing.
+- Introduce explainable AI matching that clearly explains why two reports match.
+- Add an AI Lost Item Detective assistant that asks users questions and converts their answers into structured reports.
+- Add intelligent duplicate-report detection.
+- Recommend multiple possible matches with confidence explanations.
+
+Do not falsely describe traditional algorithms as generative AI or advanced machine learning.
+
+### 2. PROBLEM-SOLVING IMPROVEMENTS
+- Add a campus recovery analytics dashboard.
+- Display lost items, found items, successful recoveries, pending claims, and unsuccessful matches.
+- Calculate average recovery time.
+- Display recovery success rates.
+- Add category-wise statistics.
+- Add expired-report management.
+- Add dispute resolution for ownership conflicts.
+- Improve the complete lost-to-found-to-verification-to-recovery workflow.
+
+### 3. OUTPUT QUALITY AND UI/UX
+Transform the application into a professional, modern, production-quality SaaS-style platform.
+
+Improve:
+- Dashboard layout.
+- Navigation.
+- Typography.
+- Color consistency.
+- Responsive design.
+- Loading animations.
+- Empty states.
+- Error messages.
+- Notifications.
+- Search and filtering.
+- Accessibility.
+- Mobile usability.
+
+Test layouts at 360px, 390px, 768px, 1024px, and 1440px.
+
+Maintain consistent design across all pages.
+
+### 4. PROMPT ENGINEERING DOCUMENTATION
+Create a prompts directory documenting the genuine AI-assisted development process.
+
+Include:
+- Problem analysis prompts.
+- System architecture prompts.
+- Backend development prompts.
+- Matching algorithm prompts.
+- Frontend development prompts.
+- Security prompts.
+- Testing prompts.
+- Improvement and debugging prompts.
+
+Document actual prompts and available development evidence. Do not invent historical prompts, AI interactions, or development activities.
+
+For every documented prompt, explain its objective, context, constraints, expected output, and validation process.
+
+Include prompt iterations and explain how the results improved.
+
+### 5. ACCURACY AND TESTING
+Improve the automated testing framework.
+
+Test:
+- Authentication.
+- Authorization.
+- Item reporting.
+- Duplicate detection.
+- Matching accuracy.
+- Image matching.
+- Missing image handling.
+- Ownership verification.
+- Concurrent claims.
+- Session expiration.
+- Photo privacy.
+- Invalid requests.
+- Database integrity.
+- Recovery workflows.
+
+Create a reproducible matching benchmark with at least 100 representative test cases.
+
+Calculate precision, recall, F1-score, and false-positive rate from actual test results.
+
+Never fabricate evaluation metrics or test results.
+
+Fix all critical bugs and ensure existing tests continue to pass.
+
+### 6. SECURITY IMPROVEMENTS
+Perform a complete security audit.
+
+Review:
+- Password hashing.
+- Session management.
+- Authentication.
+- Role-based authorization.
+- Image upload validation.
+- File access permissions.
+- SQL injection protection.
+- Cross-site scripting.
+- CSRF protection where applicable.
+- Rate limiting.
+- Input validation.
+- Sensitive information exposure.
+
+Preserve the existing security mechanisms and improve weaknesses.
+
+### 7. PRESENTATION AND SUBMISSION QUALITY
+Create a professional README containing:
+
+- Project introduction.
+- Problem statement.
+- Proposed solution.
+- Main features.
+- Technology stack.
+- System architecture.
+- AI implementation.
+- Matching algorithm explanation.
+- Prompt engineering documentation.
+- Screenshots.
+- Installation instructions.
+- Testing results.
+- Deployment instructions.
+- Limitations.
+- Future scope.
+- GitHub repository.
+- Live demonstration link.
+
+Create an architecture diagram and a complete workflow diagram.
+
+Prepare a professional 90-second demonstration video script.
+
+### 8. CODE QUALITY AND DEPLOYMENT
+- Preserve the existing technology stack wherever practical.
+- Remove unnecessary duplicate code.
+- Improve modularity.
+- Improve error handling.
+- Optimize database queries.
+- Avoid unnecessary dependencies.
+- Ensure environment variables are properly managed.
+- Verify that the application builds successfully.
+- Verify that deployment configuration is correct.
+- Never expose API keys or secrets.
+- Ensure the application works on desktop and mobile.
+
+### 9. STRICT EXECUTION PROCESS
+
+Follow this order:
+
+PHASE 1: Inspect the complete existing codebase.
+
+PHASE 2: Generate a detailed improvement report identifying existing features, missing features, bugs, and weaknesses.
+
+PHASE 3: Prioritize improvements according to the six judging criteria.
+
+PHASE 4: Implement improvements incrementally without breaking existing functionality.
+
+PHASE 5: Run automated tests and fix failures.
+
+PHASE 6: Benchmark the matching algorithm and document actual results.
+
+PHASE 7: Improve UI/UX and verify responsiveness.
+
+PHASE 8: Complete README, architecture documentation, and genuine prompt documentation.
+
+PHASE 9: Perform a final independent evaluation using the six judging criteria.
+
+PHASE 10: Generate a final scorecard showing the score achieved, evidence supporting each score, and remaining weaknesses.
+
+### FINAL OBJECTIVE
+
+Make FINDERY a technically excellent, innovative, reliable, user-friendly, secure, and professionally presented lost-and-found platform.
+
+Target:
+- Creativity & Innovation: 20/20
+- Problem-Solving: 20/20
+- Output Quality: 20/20
+- Prompt Clarity: 15/15
+- Accuracy & Relevance: 15/15
+- Presentation: 10/10
+
+Do not claim 100/100 unless the implementation and supporting evidence justify it.
+
+Prioritize genuine quality, measurable results, originality, and a working application over unnecessary features.
+
+Start by inspecting the entire existing project. Do not modify files until you have completed the initial audit and presented the improvement plan.

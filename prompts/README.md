@@ -1,0 +1,23 @@
+# Genuine prompt record
+
+This directory records the user prompts and evidence available in the project conversation. The complete [upgrade request](upgrade-request.txt) is preserved. Topic entries below quote it or a prior message as indicated. They describe one continuous development session and its iterations.
+
+| Topic and verbatim prompt excerpt | Objective and context | Constraints and expected output | Validation |
+|---|---|---|---|
+| Problem analysis · “Develop an AI-powered Lost & Found platform that intelligently matches lost and found items using images, descriptions, timestamps, and locations.” | Original campus challenge in the conversation. Trace the gap between a lost report and return. | Include ownership, notifications, and recovery. Produce a complete runnable app. | The original app ran from a fresh ZIP and the seeded item was returned at the desk. |
+| System architecture · “Do not rebuild the project from scratch.” | Improve a working Python and SQLite project with offline and hosted modes. | Read the existing code first. Preserve existing behavior and data. | [Initial audit](../docs/INITIAL-AUDIT.md), additive SQLite schema, 17 original tests retained. |
+| Backend · “Add expired-report management.” and “Add dispute resolution for ownership conflicts.” | Address unavailable or contested items. | Preserve transactional ownership and desk permissions. | Automated expiry, renewal, review, reassignment, stale-code and analytics tests. |
+| Matching · “Implement semantic text similarity to understand different descriptions of the same object.” and “Improve image similarity using suitable pretrained computer vision models or image embeddings.” | Improve the original lexical and color/edge scorer. | State exactly which algorithms and models run. Keep dynamic evidence and measurable results. | Pinned model assets, a 168-pair development suite, a separate 105-pair holdout and confusion counts. |
+| Frontend · “Test layouts at 360px, 390px, 768px, 1024px, and 1440px.” | Expand the existing interface with guided intake, search, case filters and analytics. | Retain keyboard access, consistent design and small-screen usability. | Chrome verified five pages at each width, keyboard focus restoration, and eleven browser task flows. |
+| Security · “Preserve the existing security mechanisms and improve weaknesses.” | Extend a role-based recovery app and its hosted demo. | Protect photos, proofs, session tokens, and desk operations. | [Security review](../docs/SECURITY.md) and HTTP and workflow tests. |
+| Testing · “Create a reproducible matching benchmark with at least 100 representative test cases.” | Measure ranking changes and their limits before scoring the submission. | Use actual measurements and disclose dataset limitations. | The [benchmark report](../docs/BENCHMARK.md) links the cases, raw counts and commands. |
+| Improvement and debugging · “Fix all critical bugs and ensure existing tests continue to pass.” | Iterate when results reveal behavior gaps. | Diagnose failures and keep the original workflow running. | Compared lexical and embedding outputs, added physical-attribute comparisons, and fixed the browser width assertion to use the viewport’s content width when a scrollbar was visible. |
+| Deployment · “i want the D**eployed Link - (Cloud run URL)**” and “Can i deploy this in onrender” | Prepare a public judge demo while keeping Cloud Run eligible for a Cloud Run–specific submission field. | Accept the platform hostname, use its PORT, and isolate fictional demo visitors. | Hosted runtime tests and deployment configuration in [Cloud Run and Render](../docs/CLOUD-RUN.md). |
+
+## Observed iterations
+
+1. The original implementation used lexical features and image fingerprints. On the development suite it reached 0.158 F1. Early embedding fusion reached 0.240 F1, with many similar-looking distractors still accepted.
+2. Explicit comparisons for color, material, fasteners, surface, markings, and shape improved the pretrained development result to 0.625 F1. The published vision artifact was switched to the ONNX Model Zoo checkpoint with an explicit Apache 2.0 license. The separate holdout was then evaluated with the fixed scorer.
+3. Chrome initially reported a false overflow failure at 768px because the test compared document width with the outer viewport. The corrected test uses the document’s client width and passed all five requested sizes. The application still allows horizontal scrolling inside the category table when needed.
+
+The sample photo generation prompt used in the original build is recorded in [the original submission notes](../docs/SUBMISSION.md). The model assets, tests, and result files carry the rest of the available development evidence.

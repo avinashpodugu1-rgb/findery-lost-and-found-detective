@@ -1,0 +1,50 @@
+{
+  "widths": [
+    360,
+    390,
+    768,
+    1024,
+    1440
+  ],
+  "widthChecks": [
+    "overview at 360px",
+    "reports at 360px",
+    "matches at 360px",
+    "analytics at 360px",
+    "inbox at 360px",
+    "overview at 390px",
+    "reports at 390px",
+    "matches at 390px",
+    "analytics at 390px",
+    "inbox at 390px",
+    "overview at 768px",
+    "reports at 768px",
+    "matches at 768px",
+    "analytics at 768px",
+    "inbox at 768px",
+    "overview at 1024px",
+    "reports at 1024px",
+    "matches at 1024px",
+    "analytics at 1024px",
+    "inbox at 1024px",
+    "overview at 1440px",
+    "reports at 1440px",
+    "matches at 1440px",
+    "analytics at 1440px",
+    "inbox at 1440px"
+  ],
+  "pretrained": true,
+  "flows": [
+    "keyboard dialog focus",
+    "failed and successful claim",
+    "desk pickup",
+    "return notice",
+    "guided report",
+    "report search",
+    "duplicate warning",
+    "photo upload",
+    "new report matching",
+    "ownership dispute",
+    "staff analytics"
+  ]
+}
