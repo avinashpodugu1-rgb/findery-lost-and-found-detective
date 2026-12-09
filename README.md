@@ -72,7 +72,7 @@ For the judge-facing service, use the [Vercel Python deployment](docs/VERCEL.md)
 | Submission link | Status |
 |---|---|
 | GitHub repository | [Findery · Lost & Found Detective](https://github.com/avinashpodugu1-rgb/findery-lost-and-found-detective) |
-| Live demo | Local demo verified. Public URL pending Cloud Run deployment. |
+| Live demo | [Open Findery on Vercel](https://findery-lost-and-found-detective.vercel.app) |
 
 ## Submission material
 
