@@ -1,38 +1,22 @@
-"use strict";
+import { closeDialog, dialog, openDialog } from "./dialog.js";
+import { button, date, esc, option, photo, statusNames, tag } from "./ui.js";
+import { authPage, renderView, reportResults, titles, workspace } from "./views.js";
 
 const shell = document.querySelector("#shell");
-const dialog = document.querySelector("#dialog");
-const dialogContent = document.querySelector("#dialog-content");
 const flash = document.querySelector("#flash");
-const titles = { overview: "Overview", reports: "My reports", matches: "Matches",
-  inbox: "Notifications", analytics: "Analytics", desk: "Pickup desk" };
-const navIcons = { overview: "grid", reports: "file", matches: "search", inbox: "bell", analytics: "chart", desk: "box" };
-const statusNames = { open: "Open", reserved: "Reserved", recovered: "Returned",
-  candidate: "Potential match", verified: "Ready for pickup", expired: "Expired", superseded: "Conflicting claim" };
-const displayDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric",
-  hour: "numeric", minute: "2-digit" });
-const displayFullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeStyle: "short" });
-const glyph = (name) => `<span class="icon i-${name}" aria-hidden="true"></span>`;
 let boot;
 let state;
 let deskQueue = [];
 let deskDisputes = [];
 let analyticsData;
 let page = "overview";
-let reportKind = "lost";
-let reportFilter = "all";
-let reportStatus = "all";
-let reportSearch = "";
+const filters = { kind: "all", status: "all", query: "" };
 let detectiveDraft;
-let opener;
 let flashTimeout;
 let sessionChanging = false;
-let refreshing = false;
-
-function esc(value) {
-  const chars = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-  return String(value ?? "").replace(/[&<>"']/g, (char) => chars[char]);
-}
+let activeRefresh = 0;
+let navigation = 0;
+let stateRequest = 0;
 
 async function api(url, data) {
   const options = data === undefined ? {} : {
@@ -57,98 +41,13 @@ function message(text) {
   flashTimeout = setTimeout(() => { flash.textContent = ""; }, 5500);
 }
 
-function iconButton(action, label, icon) {
-  return `<button type="button" class="icon-button" data-action="${action}" aria-label="${label}">${glyph(icon)}</button>`;
-}
-
-function button(action, label, theme = "", id = "", icon = "") {
-  return `<button type="button" class="btn ${theme}" data-action="${action}"${id ? ` data-id="${esc(id)}"` : ""}>
-    ${icon ? glyph(icon) : ""}${esc(label)}</button>`;
-}
-
-function brand() {
-  return `<div class="brand"><span class="brand-mark">${glyph("search")}</span>
-    <span><span class="brand-name">findery.</span><small>Campus lost &amp; found</small></span></div>`;
-}
-
-function date(epoch, full = false) {
-  const value = new Date(epoch * 1000);
-  return `<time datetime="${value.toISOString()}">${esc((full ? displayFullDate : displayDate).format(value))}</time>`;
-}
-
-function photo(report, identifier = report.id) {
-  return report.has_photo
-    ? `<img class="item-photo" src="/api/photos/${esc(identifier)}" width="160" height="160" alt="Photo of ${esc(report.title)}">`
-    : `<div class="item-photo item-placeholder" aria-hidden="true">${glyph("box")}</div>`;
-}
-
-function tag(label, theme = "") {
-  return `<span class="tag ${theme}">${esc(label)}</span>`;
-}
-
-function empty(title, body) {
-  return `<div class="panel empty"><h3>${esc(title)}</h3><p>${esc(body)}</p></div>`;
-}
-
-function option(value, label) {
-  return `<option value="${esc(value)}">${esc(label)}</option>`;
-}
-
 function renderAuth(signup = false) {
-  if (boot?.hosted) {
-    shell.innerHTML = `<main id="main" class="auth"><section class="auth-card panel">
-      ${brand()}<h1>Open your judging demo</h1>
-      <p class="meta">Your browser gets an isolated workspace with fictional campus cases.</p>
-      <div class="form-actions">${button("sample", "Open sample cases")}</div>
-      </section></main>`;
-    return;
-  }
-  shell.innerHTML = `<main id="main" class="auth"><section class="auth-card panel">
-    ${brand()}<h1>${signup ? "Create your account" : "Sign in"}</h1>
-    <form data-form="${signup ? "signup" : "login"}">
-      ${signup ? '<div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="60" required></div>' : ""}
-      <div class="field"><label for="username">Username</label><input id="username" name="username"
-        autocomplete="username" minlength="3" maxlength="32" required></div>
-      <div class="field"><label for="password">Password</label><input type="password" id="password" name="password"
-        autocomplete="${signup ? "new-password" : "current-password"}" minlength="${signup ? 12 : 1}" maxlength="128" required>
-        ${signup ? '<span class="hint">Use at least 12 characters.</span>' : ""}</div>
-      <div class="form-error" role="alert"></div>
-      <div class="form-actions"><button class="btn" type="submit">${signup ? "Create account" : "Sign in"}</button>
-        ${button(signup ? "show-login" : "show-signup", signup ? "Back to sign in" : "Create account", "light")}
-        ${boot?.demo ? button("sample", "Open sample cases", "light") : ""}</div>
-    </form></section></main>`;
+  shell.innerHTML = authPage(boot, signup);
 }
 
 function renderShell() {
-  const user = state.user;
-  const initials = user.name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
-  const nav = Object.keys(titles).filter((route) => route !== "desk" || user.role === "staff");
-  shell.innerHTML = `<aside class="sidebar">
-    ${brand()}
-    <nav aria-label="Workspace">${nav.map((route) => `<button type="button" class="nav-item"
-      data-action="navigate" data-id="${route}"${route === page ? ' aria-current="page"' : ""}>
-      ${glyph(navIcons[route])}<span>${titles[route]}</span>
-      ${route === "inbox" ? '<span class="tag nav-count" id="nav-count" hidden></span>' : ""}
-      </button>`).join("")}</nav>
-    <div class="sidebar-foot">
-      <div class="desk-note"><strong>${esc(boot.desk.name)}</strong><span>${esc(boot.desk.location)}</span></div>
-      <button type="button" class="side-action" data-action="logout">${glyph("exit")} Sign out</button>
-    </div>
-    </aside>
-    <div class="workarea">
-      <header class="topbar">
-        <div class="top-context">${glyph("pin")} Campus Services</div>
-        <div class="top-controls">
-          ${boot.demo ? `<select id="demo-role" class="role-select" aria-label="Switch demo role">
-              <option value="owner">Demo · Owner</option><option value="finder">Demo · Finder</option>
-              <option value="desk">Demo · Desk</option></select>` : ""}
-          <button type="button" class="icon-button" data-action="navigate" data-id="inbox" id="bell" aria-label="Notifications">
-            ${glyph("bell")}<span class="indicator" id="indicator" hidden aria-hidden="true"></span></button>
-          <div class="profile"><span class="avatar" aria-hidden="true">${esc(initials)}</span><span class="profile-name">${esc(user.name)}</span></div>
-        </div>
-      </header>
-      <main class="content" id="main" tabindex="-1"></main>
-    </div>`;
+  const { user } = state;
+  shell.innerHTML = workspace(boot, user, page);
   const switcher = document.querySelector("#demo-role");
   if (switcher) {
     const demoRole = { avery: "owner", jordan: "finder", campusdesk: "desk" }[user.username];
@@ -166,175 +65,19 @@ function renderBadges() {
     ? `Notifications, ${state.unread} unread` : "Notifications");
 }
 
-function activity(notices, expanded = false) {
-  if (!notices.length) return empty("No activity yet", "New reports and recovery updates will appear here.");
-  const icons = { report: "file", match: "search", verified: "check", recovered: "box" };
-  const stories = expanded ? notices : notices.slice(0, 3);
-  return `<ol class="panel activity">${stories.map((note) => `<li>
-    <span class="event-icon ${esc(note.kind)}">${glyph(icons[note.kind] || "bell")}</span>
-    <div><strong>${esc(note.title)}</strong><p>${esc(note.body)}</p>${date(note.created)}</div>
-    ${note.seen ? "" : '<span class="dot" role="img" aria-label="Unread"></span>'}
-  </li>`).join("")}</ol>`;
-}
-
-function matchCard(match) {
-  let action = button("review", "Review match", "", match.id);
-  if (match.status === "verified") action = button("pickup", "View pickup code", "", match.id);
-  if (match.status === "recovered") action = "";
-  if (match.status === "expired") action = button("report-detail", "View report", "light", match.lost_id);
-  return `<article class="panel match-card">
-    ${photo(match, match.lost_id)}
-    <div class="match-body">
-      <div class="tags">${match.status === "candidate" ? tag(`${match.score}% match score`, "score")
-        : tag(statusNames[match.status], "score")}${tag(match.category, "neutral")}</div>
-      <h3>${esc(match.title)}</h3>
-      <div class="row meta">${glyph("pin")} Found near ${esc(match.found_zone)}</div>
-      ${match.status === "candidate" ? `<p class="meta match-reason">${esc(matchReasons(match.evidence).slice(0, 3).join(" · "))}</p>` : ""}
-      ${action ? `<div class="card-action">${action}</div>` : ""}
-    </div></article>`;
-}
-
-function reportRow(report) {
-  return `<article class="panel report-row">${photo(report)}
-    <div class="report-body"><div class="tags">${tag(report.kind === "lost" ? "Lost" : "Found", report.kind === "lost" ? "amber" : "")}
-      ${tag(statusNames[report.state], "neutral")}</div><h2>${esc(report.title)}</h2>
-      <div class="row meta">${esc(report.zone)} <span aria-hidden="true">·</span> ${date(report.event_at)}</div>
-    </div>${button("report-detail", "Details", "light small", report.id)}</article>`;
-}
-
-function overview() {
-  const activeMatches = state.matches.filter((match) => ["candidate", "verified"].includes(match.status));
-  const stats = [
-    ["file", "Active reports", state.reports.filter((report) => ["open", "reserved"].includes(report.state)).length, ""],
-    ["search", "Potential matches", activeMatches.filter((match) => match.status === "candidate").length, "warm"],
-    ["check", "Items returned", state.reports.filter((report) => report.state === "recovered").length, "sage"],
-  ];
-  return `<section class="hero" aria-labelledby="hero-heading">
-    <div class="radar" aria-hidden="true"><div class="radar-grid"></div><div class="radar-rings">
-      <div class="radar-sweep"></div><div class="radar-center">${glyph("search")}</div>
-      <span class="beacon one"></span><span class="beacon two"></span><span class="beacon three"></span>
-    </div></div>
-    <div class="hero-copy"><div class="eyeline"><span class="dot"></span> Campus-wide matching</div>
-      <h1 id="hero-heading">Lost something?<br><span>Let’s find it.</span></h1>
-      <p>Report an item and Findery looks for matches while you get on with your day.</p>
-      <div class="hero-actions">${button("new-lost", "Report a lost item", "pale", "", "plus")}
-        ${button("new-found", "Report a found item", "hero-outline")}
-        ${button("detective", "Ask the Detective", "hero-outline", "", "search")}</div>
-    </div></section>
-    <section class="stats" aria-label="Your case counts">
-      ${stats.map(([icon, label, count, theme]) => `<div class="stat"><span class="stat-icon ${theme}">${glyph(icon)}</span>
-        <div><span class="stat-label">${label}</span><strong>${count}</strong></div></div>`).join("")}
-  </section>
-    ${boot.hosted ? '<p class="hosting-note meta"><strong>Judging demo</strong> · Use fictional details. To claim the seeded bottle, answer “white mountain sticker” and “violet triangle.”</p>' : ""}
-    <div class="dashboard-grid">
-      <section><div class="section-head"><h2>Matches to review</h2>${button("navigate", "View matches", "light small", "matches")}</div>
-        ${activeMatches.length ? matchCard(activeMatches[0]) : empty("No open matches", "Findery will notify you when it finds a candidate.")}
-        <div class="section-head space-top"><h2>My reports</h2>${button("navigate", "View reports", "light small", "reports")}</div>
-        <div class="report-list">${state.reports.length ? reportRow(state.reports[0])
-          : empty("No reports yet", "Report a lost or found item to start.")}</div>
-      </section>
-      <section><div class="section-head"><h2>Case activity</h2>${button("navigate", "Inbox", "light small", "inbox")}</div>
-        ${activity(state.notices)}</section>
-    </div>`;
-}
-
-function pageHead(title, summary, actions = "") {
-  return `<header class="page-head"><div><h1>${title}</h1><p>${summary}</p></div>${actions}</header>`;
-}
-
-function reportResults() {
-  const search = reportSearch.trim().toLocaleLowerCase();
-  const rows = state.reports.filter((report) => (reportFilter === "all" || report.kind === reportFilter)
-    && (reportStatus === "all" || report.state === reportStatus)
-    && [report.title, report.description, report.zone, report.category].some((value) => value.toLocaleLowerCase().includes(search)));
-  return rows.map(reportRow).join("") || empty("No matching reports", "Change a filter or file a new lost or found report.");
-}
-
-function reports() {
-  return `${pageHead("My reports", "Track your lost and found items through pickup.",
-    `<div class="page-actions">${button("new-lost", "Report lost", "", "", "plus")}
-    ${button("new-found", "Report found", "light")}${button("detective", "Ask the Detective", "light")}</div>`)}
-    <div class="report-filters space-below">
-      <div><label for="report-search">Search reports</label><input id="report-search" type="search"
-         placeholder="Item, description, or zone" value="${esc(reportSearch)}"></div>
-      <div><label for="filter">Report type</label>
-      <select id="filter"><option value="all">All reports</option><option value="lost">Lost items</option><option value="found">Found items</option></select>
-      </div><div><label for="report-status">Status</label><select id="report-status">
-        <option value="all">All statuses</option>
-        ${["open", "reserved", "recovered", "expired"].map((item) => option(item, statusNames[item])).join("")}
-      </select></div>
-    </div>
-    <div id="report-results" class="report-list" aria-live="polite">${reportResults()}</div>`;
-}
-
-function matches() {
-  return `${pageHead("Matches", "Review the evidence, verify ownership, and find your pickup details.")}
-    <div class="matches-list">${state.matches.map(matchCard).join("") ||
-      empty("No matches yet", "You’ll get a notification when a report matches one of your lost items.")}</div>`;
-}
-
-function inbox() {
-  return `${pageHead("Notifications", "Match alerts and recovery updates for your reports.",
-    state.unread ? button("mark-read", "Mark all as read", "light") : "")}
-    ${activity(state.notices, true)}`;
-}
-
-function desk() {
-  const queue = deskQueue.map((entry) => `<article class="panel queue-row">${photo(entry, entry.found_id)}
-    <div class="queue-body">${tag(statusNames[entry.status], entry.status === "verified" ? "amber" : "score")}
-      <h2>${esc(entry.title)}</h2><p class="meta">Claimant ${esc(entry.owner)} · Finder ${esc(entry.finder)}</p>
-      <p class="meta">${entry.recovered ? "Returned" : "Verified"} ${date(entry.recovered || entry.verified)}</p></div>
-    ${entry.status === "verified" ? button("recover", "Confirm pickup", "", entry.id) : ""}</article>`);
-  const disputes = deskDisputes.map((entry) => `<article class="panel queue-row">
-    <div class="queue-body">${tag(entry.decision ? entry.decision === "approve" ? "Approved" : "Denied" : "Awaiting review", "amber")}
-      <h2>${esc(entry.item)}</h2><p class="meta">Claimant ${esc(entry.claimant)} · ${date(entry.created)}</p>
-      ${entry.decision ? `<p class="meta">${esc(entry.note)}</p>` : ""}</div>
-    ${entry.decision ? "" : button("desk-review", "Open review", "light", entry.id)}</article>`);
-  return `${pageHead("Pickup desk", "Check pickup codes and review ownership disputes.")}
-    <section aria-labelledby="desk-pickups"><div class="section-head"><h2 id="desk-pickups">Pickups</h2></div>
-      <div class="queue-list">${queue.join("") || empty("No verified pickups", "Reservations appear once an owner passes verification.")}</div>
-    </section>
-    <section class="space-top" aria-labelledby="desk-disputes"><div class="section-head"><h2 id="desk-disputes">Ownership reviews</h2></div>
-      <div class="queue-list">${disputes.join("") || empty("No ownership reviews", "Requests appear when a claimant asks the desk for help.")}</div>
-    </section>`;
-}
-
-function analyticsPage() {
-  if (!analyticsData) return empty("Analytics unavailable", "Reload the analytics to try again.");
-  const { totals, categories, scope } = analyticsData;
-  const elapsed = totals.average_seconds === null ? "—" : totals.average_seconds < 3600
-    ? `${Math.round(totals.average_seconds / 60)} min` : `${(totals.average_seconds / 3600).toFixed(1)} h`;
-  const cards = [["Lost reports", totals.lost], ["Found reports", totals.found], ["Successful recoveries", totals.recovered],
-    ["Recovery rate", totals.rate === null ? "—" : `${totals.rate}%`], ["Average recovery time", elapsed],
-    ["Pending pickups", totals.pending], ["Unsuccessful matches", totals.unsuccessful], ["Expired reports", totals.expired],
-    ["Pending reviews", totals.reviews_pending]];
-  return `${pageHead(scope === "campus" ? "Campus recovery analytics" : "Your recovery analytics",
-    "Recovery rate is returned lost reports divided by lost reports filed. Average recovery time runs from loss to pickup.")}
-    <dl class="stats analytics-stats">${cards.map(([label, value]) => `<div class="stat"><div>
-      <dt class="stat-label">${label}</dt><dd>${value}</dd></div></div>`).join("")}</dl>
-    <section aria-labelledby="categories-heading"><div class="section-head"><h2 id="categories-heading">By category</h2></div>
-    ${categories.length ? `<div class="panel table-wrap"><table aria-labelledby="categories-heading">
-      <thead><tr><th scope="col">Category</th><th scope="col">Lost</th><th scope="col">Found</th>
-      <th scope="col">Returned</th><th scope="col">Expired</th></tr></thead>
-      <tbody>${categories.map((entry) => `<tr><th scope="row">${esc(entry.category)}</th><td>${entry.lost}</td>
-        <td>${entry.found}</td><td>${entry.recovered}</td><td>${entry.expired}</td></tr>`).join("")}</tbody>
-      </table></div>` : empty("No reports yet", "Category totals appear when items are reported.")}</section>`;
-}
-
 function renderPage(focus = false) {
   const content = document.querySelector("#main");
-  const pages = { overview, reports, matches, inbox, desk, analytics: analyticsPage };
   const progress = state.queued ? `<p class="status-line" role="status">Checking open reports for potential matches…</p>` : "";
-  content.innerHTML = progress + pages[page]();
+  content.innerHTML = progress + renderView(page, { state, boot, filters, deskQueue, deskDisputes, analyticsData });
   document.title = `${titles[page]} | Findery`;
   document.querySelectorAll(".nav-item").forEach((item) => {
     if (item.dataset.id === page) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   });
   const filter = document.querySelector("#filter");
-  if (filter) filter.value = reportFilter;
+  if (filter) filter.value = filters.kind;
   const status = document.querySelector("#report-status");
-  if (status) status.value = reportStatus;
+  if (status) status.value = filters.status;
   renderBadges();
   if (focus) {
     content.focus({ preventScroll: true });
@@ -342,48 +85,68 @@ function renderPage(focus = false) {
   }
 }
 
-async function refresh(render = true) {
-  const requested = state?.user.id;
-  const next = await api("/api/state");
-  if (requested && (state?.user.id !== requested || next.user.id !== requested)) return;
-  state = next;
-  if (page === "desk") {
-    const result = await api("/api/desk");
-    if (state?.user.id !== next.user.id) return;
-    deskQueue = result.queue;
-    deskDisputes = result.disputes;
+async function loadViewData(route) {
+  if (route === "desk") {
+    const { queue, disputes } = await api("/api/desk");
+    return { deskQueue: queue, deskDisputes: disputes };
   }
-  if (page === "analytics") analyticsData = await api("/api/analytics");
-  if (render) renderPage();
+  if (route === "analytics") return { analyticsData: await api("/api/analytics") };
+  return {};
 }
 
-async function enter(initial = "overview") {
+function applyViewData(data) {
+  if (data.deskQueue) ({ deskQueue, deskDisputes } = data);
+  if (data.analyticsData) ({ analyticsData } = data);
+}
+
+async function navigate(route) {
+  const request = ++navigation;
+  const user = state.user.id;
+  const data = await loadViewData(route);
+  if (request !== navigation || state?.user.id !== user || sessionChanging) return;
+  page = route;
+  applyViewData(data);
+  renderPage(true);
+}
+
+async function refresh(render = true) {
+  const request = ++stateRequest;
+  activeRefresh = request;
+  const user = state?.user.id;
+  const route = page;
+  const isCurrent = () => request === stateRequest && state?.user.id === user && !sessionChanging;
+  try {
+    const next = await api("/api/state");
+    if (!isCurrent() || next.user.id !== user) return false;
+    const data = await loadViewData(route);
+    if (!isCurrent()) return false;
+    state = next;
+    if (page === route) {
+      applyViewData(data);
+      if (render) renderPage();
+    } else {
+      renderBadges();
+    }
+    return true;
+  } finally {
+    if (activeRefresh === request) activeRefresh = 0;
+  }
+}
+
+async function enter(initial = "overview", focus = false) {
+  ++navigation;
+  ++stateRequest;
+  const next = await api("/api/state");
+  const data = await loadViewData(initial);
+  state = next;
   page = initial;
-  state = await api("/api/state");
-  if (initial === "desk") ({ queue: deskQueue, disputes: deskDisputes } = await api("/api/desk"));
+  deskQueue = [];
+  deskDisputes = [];
+  analyticsData = undefined;
+  applyViewData(data);
   renderShell();
-  renderPage();
+  renderPage(focus);
 }
-
-function openDialog(title, body) {
-  const focus = !dialog.open;
-  if (focus) opener = document.activeElement;
-  dialogContent.innerHTML = `<header class="dialog-head"><h2 id="dialog-title" tabindex="-1">${esc(title)}</h2>
-    ${iconButton("close", "Close dialog", "close")}</header>${body}`;
-  if (focus) dialog.showModal();
-  document.querySelector("#dialog-title").focus();
-}
-
-function closeDialog() {
-  if (dialog.open) dialog.close();
-}
-
-dialog.addEventListener("close", () => {
-  if (dialog.open) return;
-  dialogContent.replaceChildren();
-  if (opener?.isConnected) opener.focus();
-  else document.querySelector("#main")?.focus();
-});
 
 function localNow() {
   const now = new Date();
@@ -391,11 +154,10 @@ function localNow() {
 }
 
 function openReport(kind, draft = null) {
-  reportKind = kind;
   const isFound = kind === "found";
   openDialog(isFound ? "Report a found item" : "Report a lost item", `
     ${draft ? `<p class="draft-note">Draft prepared. ${esc(draft.explanation)} Review the fields before filing.</p>` : ""}
-    <form data-form="report">
+    <form data-form="report" data-kind="${esc(kind)}">
     <div class="form-grid">
       <div class="full"><label for="title">Item name</label>
         <input id="title" name="title" placeholder="e.g. Forest green water bottle" minlength="3" maxlength="80" required></div>
@@ -437,8 +199,8 @@ function startDetective() {
       <div class="field"><label for="detective-item">What is the item?</label>
       <input id="detective-item" name="item" minlength="3" maxlength="80" required></div>
       <div class="field"><label for="detective-appearance">What does it look like?</label>
-      <textarea id="detective-appearance" name="appearance" rows="3" minlength="12" maxlength="300" required></textarea>
-      <span class="hint">Describe the material, color, and shape. Keep ID numbers and private details out.</span></div>
+      <textarea id="detective-appearance" name="appearance" rows="3" minlength="12" maxlength="300" aria-describedby="appearance-help" required></textarea>
+      <span class="hint" id="appearance-help">Describe the material, color, and shape. Keep ID numbers and private details out.</span></div>
       <div class="form-error" role="alert"></div>
       <div class="form-actions"><button type="submit" class="btn">Continue</button></div>
     </form>`);
@@ -477,6 +239,17 @@ function privateQuestions(category) {
   document.querySelector("#question-1").value = "1";
 }
 
+function reportNextStep(report) {
+  if (report.state === "expired") return "Renew this report to include it in new matching.";
+  if (report.state === "recovered") return "The pickup desk has recorded the return.";
+  if (report.state === "reserved" && report.kind === "lost") {
+    return "Open Matches for your pickup code and desk location.";
+  }
+  if (report.state === "reserved") return "An owner has verified the claim. The desk will confirm pickup.";
+  if (report.kind === "found") return "Keep the item secure or leave it at the pickup desk while Findery checks new reports.";
+  return "Findery will check new found reports. Potential matches will appear in Notifications.";
+}
+
 function reportDetail(id) {
   const entry = state.reports.find((report) => report.id === id);
   if (!entry) return;
@@ -484,17 +257,8 @@ function reportDetail(id) {
     <div class="tags">${tag(entry.kind === "lost" ? "Lost" : "Found", "neutral")}
       ${tag(entry.category)}${tag(statusNames[entry.state])}</div>
     <p>${esc(entry.description)}</p><p>${esc(entry.zone)} · ${date(entry.event_at, true)}</p>
-    ${entry.state === "expired" ? `<p>This report is no longer included in new matching.</p>
-    <div class="form-actions">${button("renew", "Renew for 30 days", "", id)}</div>` : ""}`);
-}
-
-function matchReasons(signals) {
-  const descriptions = { description: signals.semantic == null ? "Similar description" : "Similar item meaning",
-    photo: signals.vision == null ? "Similar photo details" : "Similar visual features",
-    location: signals.location === 100 ? "Same campus zone" : "Nearby campus zones",
-    time: "Compatible incident times" };
-  return Object.keys(descriptions).filter((key) => signals[key] !== null && signals[key] >= 55)
-    .map((key) => descriptions[key]);
+    <p>${esc(reportNextStep(entry))}</p>
+    ${entry.state === "expired" ? `<div class="form-actions">${button("renew", "Renew for 30 days", "", id)}</div>` : ""}`);
 }
 
 function review(id) {
@@ -615,24 +379,27 @@ async function normalizePhoto(file) {
   }
 }
 
-async function submitReport(form) {
-  const fields = new FormData(form);
+async function submitReport(form, fields) {
+  const { kind } = form.dataset;
   const when = new Date(fields.get("event_at"));
   if (Number.isNaN(when.valueOf())) throw new Error("Enter a valid date and time.");
   const payload = {
-    kind: reportKind, title: fields.get("title"), category: fields.get("category"),
+    kind, title: fields.get("title"), category: fields.get("category"),
     zone: fields.get("zone"), description: fields.get("description"),
     event_at: Math.floor(when.valueOf() / 1000), photo: await normalizePhoto(fields.get("photo")),
     confirm_duplicate: form.dataset.confirmDuplicate === "true",
   };
-  if (reportKind === "found") payload.questions = [0, 1].map((slot) => ({
+  if (kind === "found") payload.questions = [0, 1].map((slot) => ({
     index: Number(fields.get(`question-${slot}`)), answer: fields.get(`proof-${slot}`),
   }));
   await api("/api/reports", payload);
   closeDialog();
-  reportFilter = "all";
+  filters.kind = "all";
+  filters.status = "all";
+  filters.query = "";
   page = "reports";
   await refresh();
+  document.querySelector("#main").focus();
   message("Report filed. Findery will check for matches automatically.");
 }
 
@@ -640,7 +407,7 @@ async function handleSubmit(form) {
   const fields = new FormData(form);
   const action = form.dataset.form;
   const id = form.dataset.id;
-  if (action === "report") return submitReport(form);
+  if (action === "report") return submitReport(form, fields);
   if (action === "detective-first") {
     detectiveDraft = Object.fromEntries(fields);
     return detectiveContext();
@@ -664,7 +431,7 @@ async function handleSubmit(form) {
   if (action === "login" || action === "signup") {
     await api(`/api/${action}`, Object.fromEntries(fields));
     sessionStorage.removeItem("findery-signed-out");
-    return enter();
+    return enter("overview", true);
   }
   if (action === "claim") {
     const answers = [fields.get("answer-0"), fields.get("answer-1")];
@@ -693,17 +460,17 @@ async function handleSubmit(form) {
   }
 }
 
-async function switchDemo(role) {
+async function switchDemo(role, focus = false) {
   if (sessionChanging) return;
   sessionChanging = true;
   try {
     await api("/api/demo", { role });
     sessionStorage.removeItem("findery-signed-out");
-    reportFilter = "all";
-    reportStatus = "all";
-    reportSearch = "";
+    filters.kind = "all";
+    filters.status = "all";
+    filters.query = "";
     flash.textContent = "";
-    await enter(role === "desk" ? "desk" : "overview");
+    await enter(role === "desk" ? "desk" : "overview", focus);
   } finally {
     sessionChanging = false;
   }
@@ -712,10 +479,7 @@ async function switchDemo(role) {
 async function clickAction(action, id) {
   switch (action) {
     case "navigate":
-      page = id;
-      if (id === "desk") ({ queue: deskQueue, disputes: deskDisputes } = await api("/api/desk"));
-      if (id === "analytics") analyticsData = await api("/api/analytics");
-      renderPage(true);
+      await navigate(id);
       break;
     case "new-lost": openReport("lost"); break;
     case "new-found": openReport("found"); break;
@@ -752,19 +516,20 @@ async function clickAction(action, id) {
         sessionStorage.setItem("findery-signed-out", "1");
         state = null;
         renderAuth();
+        document.querySelector("#main").focus();
       } finally {
         sessionChanging = false;
       }
       break;
     case "show-signup": renderAuth(true); document.querySelector("#name").focus(); break;
     case "show-login": renderAuth(); document.querySelector("#username").focus(); break;
-    case "sample": await switchDemo("owner"); break;
+    case "sample": await switchDemo("owner", true); break;
   }
 }
 
 document.addEventListener("click", async (event) => {
   const control = event.target.closest("button[data-action]");
-  if (!control) return;
+  if (!control || sessionChanging) return;
   try {
     await clickAction(control.dataset.action, control.dataset.id);
   } catch (error) {
@@ -795,22 +560,27 @@ document.addEventListener("submit", async (event) => {
   }
 });
 
+function updateReportResults() {
+  const { summary, markup } = reportResults(state, filters);
+  document.querySelector("#report-results").innerHTML = markup;
+  document.querySelector("#report-count").textContent = summary;
+}
+
 document.addEventListener("change", async (event) => {
   const control = event.target;
   if (control.id === "category") privateQuestions(control.value);
   if (control.id === "filter") {
-    reportFilter = control.value;
-    document.querySelector("#report-results").innerHTML = reportResults();
+    filters.kind = control.value;
+    updateReportResults();
   }
   if (control.id === "report-status") {
-    reportStatus = control.value;
-    document.querySelector("#report-results").innerHTML = reportResults();
+    filters.status = control.value;
+    updateReportResults();
   }
   if (control.id === "demo-role") {
     control.disabled = true;
     try {
-      await switchDemo(control.value);
-      document.querySelector("#main").focus();
+      await switchDemo(control.value, true);
     } catch (error) {
       message(error.message);
     } finally {
@@ -822,8 +592,8 @@ document.addEventListener("change", async (event) => {
 document.addEventListener("input", (event) => {
   const control = event.target;
   if (control.id === "report-search") {
-    reportSearch = control.value;
-    document.querySelector("#report-results").innerHTML = reportResults();
+    filters.query = control.value;
+    updateReportResults();
   }
   const form = control.closest('form[data-form="report"]');
   if (form?.dataset.confirmDuplicate) {
@@ -834,13 +604,12 @@ document.addEventListener("input", (event) => {
 });
 
 async function checkUpdates() {
-  if (!state || sessionChanging || refreshing || document.hidden || dialog.open) return;
+  if (!state || sessionChanging || activeRefresh || document.hidden || dialog.open) return;
   const before = state;
+  const request = stateRequest + 1;
   const deskStatus = JSON.stringify([deskQueue, deskDisputes]);
-  refreshing = true;
   try {
-    await refresh(false);
-    if (!state || sessionChanging) return;
+    if (!await refresh(false)) return;
     renderBadges();
     const deskChanged = page === "desk" && deskStatus !== JSON.stringify([deskQueue, deskDisputes]);
     if (deskChanged || state.notices[0]?.id !== before.notices[0]?.id || state.queued !== before.queued) {
@@ -852,13 +621,11 @@ async function checkUpdates() {
       }
     }
   } catch (error) {
-    if (error.status === 401 && !sessionChanging) {
+    if (error.status === 401 && !sessionChanging && request === stateRequest) {
       state = null;
       renderAuth();
       message("Your session ended. Sign in again.");
     }
-  } finally {
-    refreshing = false;
   }
 }
 
@@ -870,7 +637,7 @@ async function start() {
     else renderAuth();
     setInterval(checkUpdates, 3000);
   } catch (error) {
-    shell.innerHTML = `<main class="auth" id="main"><div class="auth-card panel"><h1>Findery could not load</h1>
+    shell.innerHTML = `<main class="auth" id="main" tabindex="-1"><div class="auth-card panel"><h1>Findery could not load</h1>
       <p>${esc(error.message)} Refresh this page to try again.</p></div></main>`;
   }
 }

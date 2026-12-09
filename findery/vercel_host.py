@@ -4,8 +4,6 @@ import json
 import os
 import re
 import tempfile
-import threading
-from collections import defaultdict, deque
 from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,13 +11,13 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-from .__main__ import CampusServer, Handler
+from .http_api import Handler, RateLimiter
 from .serverside_demo import MAX_SNAPSHOT_BYTES, PersistentWorkspace
 from .store import Problem, new_id
 
 API_ROOT = "https://vercel.com/api/blob/"
 API_VERSION = "13"
-RATE_STATE = SimpleNamespace(quotas=defaultdict(deque), lock=threading.Lock())
+RATE_LIMITER = RateLimiter()
 TEMPORARY_STORAGE_ERROR = "Demo storage is unavailable. Try again shortly."
 
 
@@ -135,7 +133,7 @@ class VercelHandler(Handler):
                 self.server = SimpleNamespace(
                     hosted=True, demo=True, workflow=None, workspaces=None, hosts=hosts,
                     origins={f"https://{host}" for host in hosts},
-                    rate=lambda key, limit: CampusServer.rate(RATE_STATE, key, limit),
+                    rate=RATE_LIMITER.check,
                 )
                 if self.path.startswith("/api/") and self.headers.get("Host") in hosts:
                     self.server.workspaces = configured_workspace(directory)

@@ -10,7 +10,8 @@ import unittest
 from pathlib import Path
 
 from findery import cases, demo, evidence, intake
-from findery.__main__ import CampusServer, background_agent
+from findery.__main__ import background_agent
+from findery.http_api import CampusServer
 from findery.store import Problem, Store, epoch
 from findery.workflow import Workflow
 
@@ -334,6 +335,19 @@ class WorkflowTests(unittest.TestCase):
                 self.assertEqual(request("/api/demo", {"role": "owner"})[0].status, 404)
                 self.assertEqual(request("/api/state")[0].status, 401)
                 self.assertEqual(request("/api/login", {}, same_origin=False)[0].status, 403)
+                with self.subTest("exactly one request marker is required"):
+                    conn.putrequest("POST", "/api/login")
+                    conn.putheader("Origin", origin)
+                    conn.putheader("Content-Type", "application/json")
+                    conn.putheader("Content-Length", "2")
+                    conn.putheader("X-Findery", "1")
+                    conn.putheader("X-Findery", "1")
+                    conn.endheaders(b"{}")
+                    duplicate = conn.getresponse()
+                    self.assertEqual(duplicate.status, 403)
+                    duplicate.read()
+                with self.subTest("non-finite numbers are rejected before use"):
+                    self.assertEqual(request("/api/login", {"value": float("nan")})[0].status, 400)
                 response, _ = request("/api/login", {"username": "owner", "password": "unittest-local-password"})
                 self.assertEqual(response.status, 200)
                 cookie = response.getheader("Set-Cookie")

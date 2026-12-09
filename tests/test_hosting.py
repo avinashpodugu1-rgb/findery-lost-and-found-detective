@@ -5,7 +5,7 @@ import threading
 import unittest
 from pathlib import Path
 
-from findery.__main__ import CampusServer
+from findery.http_api import CampusServer
 from findery.hosting import HostedWorkspaces
 
 

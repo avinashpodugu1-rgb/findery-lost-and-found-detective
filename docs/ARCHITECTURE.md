@@ -18,6 +18,8 @@ flowchart LR
     R --> S
 ```
 
+The CLI initializes the local server and background worker. The portable HTTP layer validates request headers and dispatches public, signed-in, and staff operations for all deployments. Vercel uses those same HTTP handlers with an isolated, private Blob-backed workspace. Browser modules keep view templates and dialog focus management separate from network requests and case actions.
+
 The browser downsizes uploads to bounded RGB pixels. The server emits a sanitized PNG for authorized viewing and computes compact visual features from those same pixels. The optional encoder profile warms one pair of ONNX sessions per process and stores keyed vector versions in SQLite. Intake and job creation commit together. Candidate generation uses the category, report type, state, and time index. The ranker streams candidates and keeps eight results per job.
 
 ```mermaid
