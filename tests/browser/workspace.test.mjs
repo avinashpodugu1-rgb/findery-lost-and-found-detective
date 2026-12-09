@@ -205,3 +205,35 @@ test("The Detective prepares an editable report and keeps its uploaded photo", {
     await photo.getAttribute("alt"));
   assert.equal(await page.evaluate(() => document.activeElement.id), "main");
 });
+
+test("An abandoned Detective response leaves the current dialog intact", { timeout: 15_000 }, async (t) => {
+  const page = await openDemo(t);
+  const started = Promise.withResolvers();
+  const released = Promise.withResolvers();
+  t.after(released.resolve);
+  await page.route("**/api/detective", async (route) => {
+    started.resolve();
+    await released.promise;
+    await route.fulfill({ json: { kind: "lost", title: "Discarded draft" } });
+  });
+
+  await page.getByRole("button", { name: "Ask the Detective" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "What is the item?" }).fill("Grey camera");
+  await dialog.getByRole("textbox", { name: "What does it look like?" }).fill("Grey camera with a brown leather strap");
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await dialog.getByRole("combobox", { name: "Campus zone" }).selectOption("Central Library");
+  await dialog.getByRole("button", { name: "Prepare report" }).click();
+  await started.promise;
+
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Report a found item" }).click();
+  await dialog.getByRole("textbox", { name: "Item name" }).fill("Green calculator");
+  const response = page.waitForResponse("**/api/detective");
+  released.resolve();
+  await (await response).finished();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await dialog.getByRole("heading").textContent(), "Report a found item");
+  assert.equal(await dialog.getByRole("textbox", { name: "Item name" }).inputValue(), "Green calculator");
+});

@@ -2,7 +2,8 @@
 
 import sqlite3
 
-from .store import Problem, epoch, new_id
+from .store import Problem, add_notice, epoch, new_id
+from .validation import field
 
 REPORT_LIFETIME = 30 * 86400
 EXPIRY = f"COALESCE(life.expires, r.created + {REPORT_LIFETIME})"
@@ -47,8 +48,6 @@ def dismiss(flow, user, match_id):
 
 
 def dispute(flow, user, match_id, body):
-    from .workflow import add_notice, field
-
     reason = field(body, "reason", 12, 500)
     with flow.store.connection(write=True) as conn:
         match = flow.owned_match(conn, user, match_id)
@@ -79,8 +78,6 @@ def staff_disputes(flow, user):
 
 
 def resolve_dispute(flow, user, dispute_id, body):
-    from .workflow import add_notice, field
-
     flow.require_staff(user)
     decision, note = body.get("decision"), field(body, "note", 12, 500)
     if decision not in ("approve", "deny"):

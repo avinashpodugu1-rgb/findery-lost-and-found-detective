@@ -14,6 +14,8 @@
     { "source": "/ui.js", "destination": "/api/index?findery_path=/ui.js" },
     { "source": "/views.js", "destination": "/api/index?findery_path=/views.js" },
     { "source": "/dialog.js", "destination": "/api/index?findery_path=/dialog.js" },
+    { "source": "/report-forms.js", "destination": "/api/index?findery_path=/report-forms.js" },
+    { "source": "/case-dialogs.js", "destination": "/api/index?findery_path=/case-dialogs.js" },
     { "source": "/style.css", "destination": "/api/index?findery_path=/style.css" },
     { "source": "/healthz", "destination": "/api/index?findery_path=/healthz" },
     { "source": "/api/:path*", "destination": "/api/index?findery_path=/api/:path*" }

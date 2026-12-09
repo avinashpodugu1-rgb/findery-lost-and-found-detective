@@ -23,6 +23,8 @@ STATIC_FILES = {
     "/ui.js": ("ui.js", "text/javascript; charset=utf-8"),
     "/views.js": ("views.js", "text/javascript; charset=utf-8"),
     "/dialog.js": ("dialog.js", "text/javascript; charset=utf-8"),
+    "/report-forms.js": ("report-forms.js", "text/javascript; charset=utf-8"),
+    "/case-dialogs.js": ("case-dialogs.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
 }
 ID = r"[0-9a-f]{24}"
@@ -121,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
         data = json.dumps(value, ensure_ascii=False).encode()
         self.reply(status, data, "application/json; charset=utf-8", cookie, workspace)
 
-    def body(self):
+    def body_length(self):
         origins = self.headers.get_all("Origin") or []
         if (len(origins) != 1 or origins[0] not in self.server.origins
                 or self.headers.get_all("X-Findery") != ["1"]):
@@ -134,6 +136,10 @@ class Handler(BaseHTTPRequestHandler):
         size = int(sizes[0])
         if size > LIMIT:
             raise Problem(413, "Request is too large.")
+        return size
+
+    def body(self):
+        size = self.body_length()
         try:
             raw = self.rfile.read(size)
             if len(raw) != size:
@@ -167,12 +173,17 @@ class Handler(BaseHTTPRequestHandler):
             filename, content_type = STATIC_FILES[path]
             return self.reply(200, (STATIC / filename).read_bytes(), content_type)
 
-        payload = self.body() if method == "POST" else None
-        hosted = self.server.hosted
-        token = self.token(HTTPS_COOKIE if hosted else COOKIE)
-        workspace = self.token(WORKSPACE_COOKIE) if hosted else None
-        workflow = self.server.workspaces.get(workspace) if hosted else self.server.workflow
+        return self.dispatch_api(method, path)
 
+    def workspace_session(self):
+        if not self.server.hosted:
+            return self.server.workflow, self.token(COOKIE)
+        workspace = self.token(WORKSPACE_COOKIE)
+        return self.server.workspaces.get(workspace), self.token(HTTPS_COOKIE)
+
+    def dispatch_api(self, method, path):
+        payload = self.body() if method == "POST" else None
+        workflow, token = self.workspace_session()
         if method == "GET" and path == "/api/bootstrap":
             return self.bootstrap(workflow, token)
         if method == "POST" and path in ("/api/login", "/api/signup", "/api/demo"):
@@ -182,6 +193,9 @@ class Handler(BaseHTTPRequestHandler):
                 workflow.logout(token)
             return self.json_reply({"ok": True}, cookie="")
 
+        return self.dispatch_member(method, path, workflow, token, payload)
+
+    def dispatch_member(self, method, path, workflow, token, payload):
         user = workflow.actor(token) if workflow else None
         if user is None:
             raise Problem(401, "Sign in to continue.")

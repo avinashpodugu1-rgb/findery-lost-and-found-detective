@@ -115,6 +115,13 @@ def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def add_notice(conn, user_id, kind, title, body):
+    conn.execute(
+        "INSERT INTO notices (user_id, kind, title, body, created) VALUES (?, ?, ?, ?, ?)",
+        (user_id, kind, title, body, epoch()),
+    )
+
+
 class Store:
     def __init__(self, path):
         self.path = path

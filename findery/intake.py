@@ -5,6 +5,7 @@ import json
 from . import attributes, evidence
 from .cases import EXPIRY
 from .store import Problem, epoch
+from .validation import field
 
 CATEGORY_HINTS = {
     "Bottle": {"bottle", "flask", "tumbler", "cylinder", "canteen", "thermos"},
@@ -18,8 +19,6 @@ CATEGORY_HINTS = {
 
 
 def draft(payload, encoders=None):
-    from .workflow import field
-
     kind, zone, event_at = (payload.get(key) for key in ("kind", "zone", "event_at"))
     if kind not in ("lost", "found") or not isinstance(zone, str) or zone not in evidence.ZONES:
         raise Problem(400, "Choose a report type and a campus zone.")
@@ -42,14 +41,15 @@ def draft(payload, encoders=None):
     }
 
 
-def duplicate(conn, user, kind, category, zone, at, tokens, details, visual):
+def duplicate(conn, user, report, tokens, details, visual):
     rows = conn.execute(
         f"""SELECT r.id, r.title, r.description, r.terms, r.visual FROM reports r
             LEFT JOIN report_lifecycle life ON life.report_id = r.id
             WHERE r.user_id = ? AND r.kind = ? AND r.category = ? AND r.zone = ?
               AND r.state = 'open' AND {EXPIRY} > ? AND r.event_at BETWEEN ? AND ?
             ORDER BY r.created DESC LIMIT 50""",
-        (user["id"], kind, category, zone, epoch(), at - 36 * 3600, at + 36 * 3600),
+        (user["id"], report.kind, report.category, report.zone, epoch(),
+         report.event_at - 36 * 3600, report.event_at + 36 * 3600),
     )
     for row in rows:
         prior = json.loads(row["terms"])

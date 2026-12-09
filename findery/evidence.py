@@ -6,6 +6,7 @@ import re
 import struct
 import unicodedata
 import zlib
+from itertools import pairwise
 
 from . import attributes
 
@@ -115,24 +116,27 @@ def photo_features(rgb):
             grid[row][col] += 0.2126 * red + 0.7152 * green + 0.0722 * blue
             counts[row][col] += 1
     total = sum(histogram)
-    pooled = [[value / count for value, count in zip(row, sizes)] for row, sizes in zip(grid, counts)]
-    gradients = [
-        round(max(-1, min(1, (current - previous) * 5)), 3)
-        for row in pooled for previous, current in zip(row, row[1:])
-    ]
-    return {"hist": [round(value / total, 5) for value in histogram], "grad": gradients}
+    return {"hist": [round(value / total, 5) for value in histogram], "grad": _row_gradients(grid, counts)}
+
+
+def _row_gradients(grid, counts):
+    gradients = []
+    for row, sizes in zip(grid, counts, strict=True):
+        pooled = [value / count for value, count in zip(row, sizes, strict=True)]
+        gradients.extend(round(max(-1, min(1, (current - previous) * 5)), 3) for previous, current in pairwise(pooled))
+    return gradients
 
 
 def photo_similarity(left, right):
-    color = sum(min(a, b) for a, b in zip(left["hist"], right["hist"]))
-    shape = 1 - sum(abs(a - b) for a, b in zip(left["grad"], right["grad"])) / 128
+    color = sum(min(a, b) for a, b in zip(left["hist"], right["hist"], strict=False))
+    shape = 1 - sum(abs(a - b) for a, b in zip(left["grad"], right["grad"], strict=False)) / 128
     return min(1.0, 0.79 * color + 0.21 * shape)
 
 
 def embedding_similarity(left, right, floor):
     if not left or not right or len(left) != len(right):
         return None
-    cosine = sum(a * b for a, b in zip(left, right))
+    cosine = sum(a * b for a, b in zip(left, right, strict=True))
     return max(0.0, min(1.0, (cosine - floor) / (1.0 - floor)))
 
 
@@ -156,29 +160,40 @@ def stored_rgb(png):
     return b"".join(scanlines[start + 1:start + stride] for start in range(0, len(scanlines), stride))
 
 
-def compare(lost, found):
-    elapsed = (found["event_at"] - lost["event_at"]) / 3600
-    if lost["category"] != found["category"] or not -CLOCK_GRACE_HOURS <= elapsed <= WINDOW_HOURS:
-        return None
+def _description_signal(lost, found):
     lexical = text_similarity(lost["terms"], found["terms"])
     semantic = embedding_similarity(lost.get("text_embedding"), found.get("text_embedding"), 0.13)
     words = max(lexical, 0.94 * semantic + 0.06 * lexical) if semantic is not None else lexical
     shared, conflicts = attributes.compare(lost.get("attributes"), found.get("attributes"))
     if shared:
         words = max(words, min(0.82, 0.29 + len(shared) * 0.155 + lexical * 0.19))
-    photo = None
-    vision = None
-    if lost["visual"] and found["visual"]:
-        photo = photo_similarity(lost["visual"], found["visual"])
-        vision = embedding_similarity(lost.get("image_embedding"), found.get("image_embedding"), 0.15)
-        if vision is not None:
-            photo = 0.7 * vision + 0.3 * photo
+    return words, semantic, shared, conflicts
+
+
+def _photo_signal(lost, found):
+    if not lost["visual"] or not found["visual"]:
+        return None, None
+    photo = photo_similarity(lost["visual"], found["visual"])
+    vision = embedding_similarity(lost.get("image_embedding"), found.get("image_embedding"), 0.15)
+    return (0.7 * vision + 0.3 * photo if vision is not None else photo), vision
+
+
+def _location_signal(lost_zone, found_zone):
+    first, second = ZONES[lost_zone], ZONES[found_zone]
+    if first is None or second is None:
+        return None
+    return 1 / (1 + 0.52 * math.dist(first, second))
+
+
+def compare(lost, found):
+    elapsed = (found["event_at"] - lost["event_at"]) / 3600
+    if lost["category"] != found["category"] or not -CLOCK_GRACE_HOURS <= elapsed <= WINDOW_HOURS:
+        return None
+    words, semantic, shared, conflicts = _description_signal(lost, found)
+    photo, vision = _photo_signal(lost, found)
     if words < 0.30 and (photo is None or photo < 0.70):
         return None
-    location = None
-    first, second = ZONES[lost["zone"]], ZONES[found["zone"]]
-    if first is not None and second is not None:
-        location = 1 / (1 + 0.52 * math.dist(first, second))
+    location = _location_signal(lost["zone"], found["zone"])
     timing = 0.75 if elapsed < 0 else math.exp(-elapsed / (10 * 24))
     evidence = {"description": words, "photo": photo, "location": location, "time": timing}
     weights = {"description": 0.44, "photo": 0.34, "location": 0.14, "time": 0.08}

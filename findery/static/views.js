@@ -4,29 +4,38 @@ export const titles = { overview: "Overview", reports: "My reports", matches: "M
   inbox: "Notifications", analytics: "Analytics", desk: "Pickup desk" };
 const navIcons = { overview: "grid", reports: "file", matches: "search", inbox: "bell", analytics: "chart", desk: "box" };
 
-export function authPage(boot, signup) {
-  if (boot?.hosted) {
-    return `<main id="main" class="auth" tabindex="-1"><section class="auth-card panel">
-      ${brand()}<h1>Open your judging demo</h1>
-      <p class="meta">Your browser gets an isolated workspace with fictional campus cases.</p>
-      <div class="form-actions">${button("sample", "Open sample cases")}</div>
-      </section></main>`;
-  }
-  return `<main id="main" class="auth" tabindex="-1"><section class="auth-card panel">
-    ${brand()}<h1>${signup ? "Create your account" : "Sign in"}</h1>
+const signupName = '<div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="60" required></div>';
+const signupPasswordHint = '<span class="hint" id="password-hint">Use at least 12 characters.</span>';
+
+function accountForm(signup, demo) {
+  const title = signup ? "Create your account" : "Sign in";
+  const submit = signup ? "Create account" : "Sign in";
+  const alternate = signup
+    ? button("show-login", "Back to sign in", "light")
+    : button("show-signup", "Create account", "light");
+  return `<h1>${title}</h1>
     <form data-form="${signup ? "signup" : "login"}">
-      ${signup ? '<div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" minlength="2" maxlength="60" required></div>' : ""}
+      ${signup ? signupName : ""}
       <div class="field"><label for="username">Username</label><input id="username" name="username"
         autocomplete="username" minlength="3" maxlength="32" required></div>
       <div class="field"><label for="password">Password</label><input type="password" id="password" name="password"
         autocomplete="${signup ? "new-password" : "current-password"}" minlength="${signup ? 12 : 1}" maxlength="128"
         ${signup ? 'aria-describedby="password-hint"' : ""} required>
-        ${signup ? '<span class="hint" id="password-hint">Use at least 12 characters.</span>' : ""}</div>
+        ${signup ? signupPasswordHint : ""}</div>
       <div class="form-error" role="alert"></div>
-      <div class="form-actions"><button class="btn" type="submit">${signup ? "Create account" : "Sign in"}</button>
-        ${button(signup ? "show-login" : "show-signup", signup ? "Back to sign in" : "Create account", "light")}
-        ${boot?.demo ? button("sample", "Open sample cases", "light") : ""}</div>
-    </form></section></main>`;
+      <div class="form-actions"><button class="btn" type="submit">${submit}</button>
+        ${alternate}${demo ? button("sample", "Open sample cases", "light") : ""}</div>
+    </form>`;
+}
+
+export function authPage(boot, signup) {
+  const body = boot?.hosted
+    ? `<h1>Open your judging demo</h1>
+      <p class="meta">Your browser gets an isolated workspace with fictional campus cases.</p>
+      <div class="form-actions">${button("sample", "Open sample cases")}</div>`
+    : accountForm(signup, boot?.demo);
+  return `<main id="main" class="auth" tabindex="-1"><section class="auth-card panel">
+    ${brand()}${body}</section></main>`;
 }
 
 export function workspace(boot, user, page) {

@@ -51,6 +51,17 @@ python -m findery --demo --models models --open
 
 [Model sources and licenses](models/README.md)
 
+## Development checks
+
+Run the static checks from the repository root. Ruff checks Python imports, common correctness issues, and cyclomatic complexity. ESLint checks the browser modules for common errors and excessive branching. The JavaScript tools live in the browser test package.
+
+```sh
+python -m pip install ruff==0.17.6
+python -m ruff check findery api tests benchmarks
+npm --prefix tests/browser ci
+npm --prefix tests/browser run lint
+```
+
 ## Testing and accuracy
 
 ```sh
@@ -63,7 +74,7 @@ All **27 automated tests** passed, including the Vercel request and workspace ad
 
 ### Browser regression checks
 
-Run the browser suite from the repository root with Node.js 20 or later and Python on your path.
+Run the browser suite from the repository root with Node.js 22.13 or a newer supported LTS release and Python on your path.
 
 ```sh
 cd tests/browser
@@ -72,7 +83,7 @@ npx playwright install chromium
 npm test
 ```
 
-The suite starts a local demo with a fresh temporary database. It runs axe on the dashboard, reports, matches, evidence dialog, analytics, notifications, and pickup desk at 320px and 1280px. It checks keyboard focus, guided report filing, asynchronous navigation, and the complete owner-to-desk return. Set `FINDERY_CHROME` to an installed Chrome executable or `FINDERY_PYTHON` to a specific Python executable when needed.
+The suite starts a local demo with a fresh temporary database. It runs axe on the dashboard, reports, matches, evidence dialog, analytics, notifications, and pickup desk at 320px and 1280px. It checks keyboard focus, guided report filing, asynchronous navigation, dialog cancellation, and the complete owner-to-desk return. Set `FINDERY_CHROME` to an installed Chrome executable or `FINDERY_PYTHON` to a specific Python executable when needed.
 
 The benchmark covers **273 labeled synthetic pairs**, including 105 holdout pairs. The pretrained profile reached **63.16% precision, 80.00% recall, 0.706 F1 and a 7.78% false-positive rate** on the holdout. The offline profile achieved **0.710 F1** with lower recall and fewer false positives. See the [full benchmark and limitations](docs/BENCHMARK.md) and [security review](docs/SECURITY.md).
 

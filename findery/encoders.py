@@ -82,7 +82,7 @@ class Encoders:
 
     def suggest_category(self, item, appearance):
         vector = self.text(f"{item}. {appearance}")
-        ordered = sorted((sum(left * right for left, right in zip(vector, prototype)), category)
+        ordered = sorted((sum(left * right for left, right in zip(vector, prototype, strict=True)), category)
                          for category, prototype in self.categories.items())
         score, category = ordered[-1]
         return category if score >= 0.43 and score - ordered[-2][0] >= 0.04 else "Other"
