@@ -8,6 +8,7 @@ import json
 import re
 import sqlite3
 import threading
+from functools import lru_cache
 
 from . import attributes, cases, evidence, intake
 from .store import Problem, epoch, new_id, password_hash, password_matches, token_hash
@@ -18,6 +19,11 @@ DESK = {"name": "Campus Services Desk", "location": "Student Center, ground floo
         "hours": "Monday–Friday, 9:00 AM–5:00 PM"}
 REPORT_FIELDS = """r.id, r.kind, r.category, r.title, r.description, r.zone, r.event_at, r.created,
                    r.state, r.photo IS NOT NULL AS has_photo"""
+
+
+@lru_cache(maxsize=1)
+def dummy_password():
+    return password_hash("invalid-account-placeholder")
 
 
 def field(payload, key, low, high):
@@ -89,7 +95,6 @@ class Workflow:
         self.store = store
         self.encoders = encoders
         self.wake = threading.Event()
-        self.dummy_password = password_hash("invalid-account-placeholder")
 
     def account(self, payload, role="member"):
         username = field(payload, "username", 3, 32).lower()
@@ -115,7 +120,7 @@ class Workflow:
             raise Problem(401, "The username or password is incorrect.")
         with self.store.connection() as conn:
             user = conn.execute("SELECT * FROM users WHERE username = ?", (username.strip().lower(),)).fetchone()
-        if not password_matches(password, user["secret"] if user else self.dummy_password) or user is None:
+        if not password_matches(password, user["secret"] if user else dummy_password()) or user is None:
             raise Problem(401, "The username or password is incorrect.")
         return {key: user[key] for key in ("id", "username", "name", "role")}
 

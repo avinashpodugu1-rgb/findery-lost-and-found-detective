@@ -59,7 +59,7 @@ python -m benchmarks.run --models models --legacy-file benchmarks/original_evide
 python -m benchmarks.run --scenarios benchmarks/holdout.json --models models --legacy-file benchmarks/original_evidence.py
 ```
 
-All **25 automated tests** passed. Chrome checked Overview, My reports, Matches, Analytics and Notifications at **360, 390, 768, 1024 and 1440 pixels**. It also checked the guided draft, duplicate warning, photo upload, verification, return and desk review through the live local interface with the model profile enabled.
+All **27 automated tests** passed, including the Vercel request and workspace adapter. Chrome checked Overview, My reports, Matches, Analytics and Notifications at **360, 390, 768, 1024 and 1440 pixels**. It also checked the guided draft, duplicate warning, photo upload, verification, return and desk review through the live local interface with the model profile enabled.
 
 The benchmark covers **273 labeled synthetic pairs**, including 105 holdout pairs. The pretrained profile reached **63.16% precision, 80.00% recall, 0.706 F1 and a 7.78% false-positive rate** on the holdout. The offline profile achieved **0.710 F1** with lower recall and fewer false positives. See the [full benchmark and limitations](docs/BENCHMARK.md) and [security review](docs/SECURITY.md).
 
@@ -67,7 +67,7 @@ The benchmark covers **273 labeled synthetic pairs**, including 105 holdout pair
 
 Run `python -m findery --open` for standard local mode. Create separate member accounts for the owner and finder. Provision a desk account from a terminal with `python -m findery --create-staff pickupdesk`. Keep the SQLite database and its adjacent instance key private and back them up together.
 
-For the judge-facing service, deploy the included Dockerfile on a single Cloud Run or Render instance. Cloud demo workspaces use fictional seeded reports, have a report limit, and reset when the instance restarts. See [deployment instructions](docs/CLOUD-RUN.md).
+For the judge-facing service, use the [Vercel Python deployment](docs/VERCEL.md) or deploy the included Dockerfile on a single [Cloud Run or Render instance](docs/CLOUD-RUN.md). Hosted demo workspaces contain fictional seeded reports and have a report limit.
 
 | Submission link | Status |
 |---|---|

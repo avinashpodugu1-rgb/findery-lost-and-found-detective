@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60,
+      "includeFiles": "{findery/static/**,findery/demo_photos/**,models/**}",
+      "excludeFiles": "{benchmarks/**,docs/**,prompts/**,tests/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/index?findery_path=/" },
+    { "source": "/app.js", "destination": "/api/index?findery_path=/app.js" },
+    { "source": "/style.css", "destination": "/api/index?findery_path=/style.css" },
+    { "source": "/healthz", "destination": "/api/index?findery_path=/healthz" },
+    { "source": "/api/:path*", "destination": "/api/index?findery_path=/api/:path*" }
+  ]
+}
