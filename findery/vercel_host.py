@@ -24,11 +24,15 @@ TEMPORARY_STORAGE_ERROR = "Demo storage is unavailable. Try again shortly."
 
 
 class PrivateBlob:
-    def __init__(self, token):
-        found = re.fullmatch(r"vercel_blob_rw_([A-Za-z0-9]+)_[A-Za-z0-9_-]+", token)
-        if not found:
+    def __init__(self, token, store=""):
+        token = token.strip()
+        if not store:
+            found = re.fullmatch(r"vercel_blob_rw_([A-Za-z0-9]+)_[A-Za-z0-9_-]+", token)
+            store = found[1] if found else ""
+        store = store.removeprefix("store_")
+        if not re.fullmatch(r"[A-Za-z0-9]+", store) or not re.fullmatch(r"[!-~]{16,8192}", token):
             raise Problem(503, TEMPORARY_STORAGE_ERROR)
-        self.store = found[1]
+        self.store = store
         self.auth = {"Authorization": f"Bearer {token}"}
 
     @staticmethod
@@ -105,10 +109,10 @@ def allowed_hosts():
 
 
 def configured_workspace(directory):
-    secret = os.environ.get("FINDERY_STATE_KEY", "")
+    secret = os.environ.get("FINDERY_STATE_KEY", "").strip()
     if not re.fullmatch(r"[a-fA-F0-9]{64}", secret):
         raise Problem(503, TEMPORARY_STORAGE_ERROR)
-    blob = PrivateBlob(os.environ.get("BLOB_READ_WRITE_TOKEN", ""))
+    blob = PrivateBlob(os.environ.get("BLOB_READ_WRITE_TOKEN", ""), os.environ.get("FINDERY_BLOB_STORE_ID", "").strip())
     return PersistentWorkspace(directory, blob, bytes.fromhex(secret), encoders=models())
 
 

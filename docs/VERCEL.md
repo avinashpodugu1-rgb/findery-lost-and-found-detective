@@ -5,7 +5,7 @@ The Vercel deployment uses the same browser interface, ownership workflow, and p
 ## Project setup
 
 1. Link the project directory with `vercel link` or import this GitHub repository into a Vercel project.
-2. Connect a **private** Vercel Blob store to the production environment. The Python Function reads the store’s `BLOB_READ_WRITE_TOKEN`. Configure it server-side as a sensitive value.
+2. Connect a **private** Vercel Blob store to the production environment. The Python Function reads the store’s `BLOB_READ_WRITE_TOKEN` server-side. Set `FINDERY_BLOB_STORE_ID` to the connected store’s ID, such as `store_…`.
 3. Generate a random 32-byte value and save the 64 hexadecimal characters as the sensitive production variable `FINDERY_STATE_KEY`. It derives a distinct proof key for each workspace. Keep this value stable across deployments.
 4. Deploy with `vercel deploy --prod`. Open the production domain without signing in and test the owner-to-desk flow from the README.
 

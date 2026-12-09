@@ -1,0 +1,9 @@
+.env
+.env.*
+**/.env.*
+.git/
+.vercel/
+data/
+**/*.sqlite3*
+**/*.key
+**/__pycache__/
